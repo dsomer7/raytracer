@@ -1,16 +1,48 @@
 #pragma once
 
+#include "hittable.h"
 #include "vec3.h"
 #include "ray.h"
 
-// Does the ray hit the sphere? Solves the quadratic
-// dot(d, d) t² - 2 dot(d, C - Q) t + dot(C - Q, C - Q) - r² = 0
-// and check wether it has real solutions.
-constexpr bool hit_sphere(const point3& center, double radius, const ray& r) {
-    vec3 oc = center - r.origin();
-    double a = dot(r.direction(), r.direction());
-    double b = -2.0 * dot(r.direction(), oc);
-    double c = dot(oc, oc) - radius * radius;
-    double discriminant = b * b - 4 * a * c;
-    return discriminant >= 0;
-}
+#include <optional>
+#include <cmath>
+#include <algorithm>
+
+class sphere : public hittable {
+    public: 
+        sphere(const point3& center, double radius) : center(center), radius(std::max(0.0, radius)) {}
+
+        std::optional<hit_record> hit(const ray& r, double ray_tmin, double ray_tmax) const override {
+            vec3 oc = center - r.origin();
+            double a = r.direction().length_squared();
+            double h = dot(r.direction(), oc);
+            double c = oc.length_squared() - radius * radius;
+
+            double discriminant = h * h - a * c;
+            if (discriminant < 0) {
+                return std::nullopt;
+            }
+
+            // Finde the nearest root that lies in the acceptable range.
+            double sqrtd = std::sqrt(discriminant);
+            double root = (h - sqrtd) / a;
+            if (root <= ray_tmin || root >= ray_tmax) {
+                root = (h + sqrtd) / a;
+                if (root <= ray_tmin || root >= ray_tmax) {
+                    return std::nullopt;
+                }
+            }
+
+            hit_record rec;
+            rec.t = root;
+            rec.p = r.at(root);
+            vec3 outward_normal = (rec.p - center) / radius;
+            rec.set_face_normal(r, outward_normal);
+            return rec;
+        }
+    
+    private:
+        point3 center;
+        double radius;
+};
+

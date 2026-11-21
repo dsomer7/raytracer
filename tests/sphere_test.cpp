@@ -2,26 +2,40 @@
 #include "sphere.h"
 
 int main() {
-    const point3 center(0, 0, -1);
-    const double radius = 0.5;
+    const sphere s(point3(0, 0, -1), 0.5);
+    const double inf = 1e30;
 
-    // Straight at the centre: hit.
-    CHECK(hit_sphere(center, radius, ray(point3(0, 0, 0), vec3(0, 0, -1))));
+    // Straight at the centre: hits the near side at t = 0.5, z = -0.5.
+    auto rec = s.hit(ray(point3(0, 0, 0), vec3(0, 0, -1)), 0, inf);
+    CHECK(rec.has_value());
+    if (rec) {
+        CHECK(near(rec->t, 0.5));
+        CHECK(near(rec->p.z, -0.5));
+        CHECK(near(rec->normal.z, 1));  // pointing back towards the camera
+        CHECK(rec->front_face);
+    }
 
-    // Straight up, the sphere is in front of us: miss.
-    CHECK(!hit_sphere(center, radius, ray(point3(0, 0, 0), vec3(0, 1, 0))));
+    // Looking away from the sphere: miss. (Lesson 04's hit_sphere got this wrong.)
+    CHECK(!s.hit(ray(point3(0, 0, 0), vec3(0, 0, 1)), 0, inf));
 
-    // Parallel to the z axis, 0.4 to the side: still inside the radius, hit.
-    CHECK(hit_sphere(center, radius, ray(point3(0.4, 0, 0), vec3(0, 0, -1))));
+    // Parallel, 0.6 to the side: miss.
+    CHECK(!s.hit(ray(point3(0.6, 0, 0), vec3(0, 0, -1)), 0, inf));
 
-    // Parallel, 0.6 to the side: outside the radius, miss.
-    CHECK(!hit_sphere(center, radius, ray(point3(0.6, 0, 0), vec3(0, 0, -1))));
+    // The sphere is beyond ray_tmax: miss.
+    CHECK(!s.hit(ray(point3(0, 0, 0), vec3(0, 0, -1)), 0, 0.4));
 
-    // The direction's length must not matter.
-    CHECK(hit_sphere(center, radius, ray(point3(0, 0, 0), vec3(0, 0, -100))));
+    // A long direction vector: t shrinks, the hit point stays the same.
+    auto far = s.hit(ray(point3(0, 0, 0), vec3(0, 0, -10)), 0, inf);
+    CHECK(far && near(far->t, 0.05) && near(far->p.z, -0.5));
 
-    // Can be checked at compile time too.
-    static_assert(hit_sphere(point3(0, 0, -1), 0.5, ray(point3(0, 0, 0), vec3(0, 0, -1))));
+    // From inside the sphere: we hit the far side, from the inside.
+    auto inside = s.hit(ray(point3(0, 0, -1), vec3(0, 0, -1)), 0, inf);
+    CHECK(inside.has_value());
+    if (inside) {
+        CHECK(near(inside->t, 0.5));
+        CHECK(!inside->front_face);
+        CHECK(near(inside->normal.z, 1));  // flipped: points against the ray
+    }
 
     return report("sphere_test");
 }

@@ -2,13 +2,19 @@
 #include "vec3.h"
 #include "ray.h"
 #include "sphere.h"
+#include "hittable_list.h"
+#include "hittable.h"
 
 #include <algorithm>
 #include <iostream>
+#include <limits>
+#include <memory>
 
-color ray_color(const ray& r) {
-    if (hit_sphere(point3(0, 0, -1), 0.5, r)) {
-        return color(1, 0, 0);
+constexpr double infinity = std::numeric_limits<double>::infinity();
+
+color ray_color(const ray& r, const hittable& world) {
+    if (auto rec = world.hit(r, 0, infinity)) {
+        return 0.5 * (rec->normal + color(1, 1, 1));
     }
 
     vec3 unit_direction = unit_vector(r.direction());
@@ -22,6 +28,11 @@ int main() {
     constexpr double aspect_ratio = 16.0 / 9.0;
     constexpr int image_width = 400;
     constexpr int image_height = std::max(1, int(image_width / aspect_ratio));
+
+    // World
+    hittable_list world;
+    world.add(std::make_shared<sphere>(point3(0, 0, -1), 0.5));
+    world.add(std::make_shared<sphere>(point3(0, -100.5, -1), 100));
 
     // Camera
     constexpr double focal_length = 1.0;
@@ -51,7 +62,7 @@ int main() {
             vec3 ray_direction = pixel_center - camera_center;
             ray r(camera_center, ray_direction);
             
-            write_color(std::cout, ray_color(r));
+            write_color(std::cout, ray_color(r, world));
         }
     }
 
