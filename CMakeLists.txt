@@ -24,3 +24,4 @@ endfunction()
 
 add_unit_test(vec3_test)
 add_unit_test(ray_test)
+add_unit_test(sphere_test)
