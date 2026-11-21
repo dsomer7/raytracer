@@ -1,3 +1,5 @@
+#include "color.h"
+
 #include <iostream>
 
 int main() {
@@ -10,14 +12,8 @@ int main() {
     for (int j = 0; j < image_height; ++j) {
         std::clog << "\rScanlines remaining: " << ' ' << (image_height - j) << std::flush;
         for (int i = 0; i < image_width; ++i) {
-            double r = double(i) / (image_width - 1);
-            double g = double(j) / (image_height - 1);
-            double b = 0.0;
-            
-            int ir = static_cast<int>(255.999 * r);
-            int ig = static_cast<int>(255.999 * g);
-            int ib = static_cast<int>(255.999 * b);
-            std::cout << ir << ' ' << ig << ' ' << ib << '\n';
+            color pixel(double(i) / (image_width - 1), double(j) / (image_height - 1), 0.0);
+            write_color(std::cout, pixel);
         }
     }
 
