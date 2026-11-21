@@ -1,22 +1,9 @@
+#include "check.h"
 #include "vec3.h"
 
 #include <cmath>
 #include <iostream>
 
-// A tiny test helper. We don't use assert(): Release builds define NDEBUG,
-// which removes every assert() — the test would silently check nothing.
-static int failures = 0;
-
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        if (!(cond)) {                                                           \
-            std::cerr << __FILE__ << ':' << __LINE__ << ": CHECK failed: " #cond \
-                      << '\n';                                                   \
-            ++failures;                                                          \
-        }                                                                        \
-    } while (0)
-
-static bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
 
 int main() {
     // Compile-time checks: if one is false, the file doesn't even compile.
@@ -42,8 +29,5 @@ int main() {
     CHECK(near(unit_vector(vec3(10, 0, 0)).x, 1));
     CHECK(near(unit_vector(b).length(), 1));
 
-    if (failures == 0) {
-        std::cout << "vec3_test: all checks passed\n";
-    }
-    return failures == 0 ? 0 : 1;
+    return report("vec3_test");
 }

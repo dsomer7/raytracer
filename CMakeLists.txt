@@ -14,7 +14,13 @@ add_executable(raytracer src/main.cpp)
 target_compile_options(raytracer PRIVATE -Wall -Wextra -Wpedantic)
 
 enable_testing()
-add_executable(vec3_test tests/vec3_test.cpp)
-target_include_directories(vec3_test PRIVATE src)
-target_compile_options(vec3_test PRIVATE -Wall -Wextra -Wpedantic)
-add_test(NAME vec3_test COMMAND vec3_test)
+
+function(add_unit_test name)
+    add_executable(${name} tests/${name}.cpp)
+    target_include_directories(${name} PRIVATE src)
+    target_compile_options(${name} PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+add_unit_test(vec3_test)
+add_unit_test(ray_test)
