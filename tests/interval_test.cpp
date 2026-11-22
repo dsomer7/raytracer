@@ -22,6 +22,11 @@ int main() {
     // The universe contains everything.
     CHECK(interval::universe.contains(-1e300) && interval::universe.contains(1e300));
 
+    // clamp leaves values inside alone and pushes outside ones to the nearest end.
+    CHECK(near(i.clamp(2), 2));
+    CHECK(near(i.clamp(-5), 1));
+    CHECK(near(i.clamp(10), 3));
+
     static_assert(interval(0, 1).surrounds(0.5));
 
     return report("interval_test");

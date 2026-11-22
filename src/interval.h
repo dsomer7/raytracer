@@ -20,6 +20,13 @@ struct interval {
     // min < x < max: the end points do not count
     constexpr bool surrounds(double x) const { return min < x && x < max; }
 
+    // x pushed into the range if it's outside
+    constexpr double clamp(double x) const {
+        if (x < min) return min;
+        if (x > max) return max;
+        return x;
+    };
+
     static const interval empty;
     static const interval universe;
 };
