@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hittable.h"
+#include "interval.h"
 #include "ray.h"
 
 #include <memory>
@@ -14,17 +15,17 @@ class hittable_list : public hittable {
 
         void add(std::shared_ptr<hittable> object) { objects.push_back(std::move(object)); }
 
-        std::optional<hit_record> hit(const ray& r, double ray_tmin, double ray_tmax) const override {
+        std::optional<hit_record> hit(const ray& r, interval ray_t) const override {
             std::optional<hit_record> closest;
-            double closest_so_far = ray_tmax;
+            double closest_so_far = ray_t.max;
 
             for (const auto& object : objects) {
-                if (auto rec = object->hit(r, ray_tmin, closest_so_far)) {
+                if (auto rec = object->hit(r, interval(ray_t.min, closest_so_far))) {
                     closest_so_far = rec->t;
                     closest = rec;
                 }
             }
-            
+
             return closest;
         }
 };

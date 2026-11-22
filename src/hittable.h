@@ -1,7 +1,8 @@
 #pragma once
 
-#include "vec3.h"
+#include "interval.h"
 #include "ray.h"
+#include "vec3.h"
 
 #include <optional>
 
@@ -25,5 +26,5 @@ class hittable {
         virtual ~hittable() = default;
 
         // The closest hit with ray_tmin < t < ray_tmax, or std::nullopt if there is none
-        virtual std::optional<hit_record> hit(const ray& r, double ray_tmin, double ray_tmax) const = 0;
+        virtual std::optional<hit_record> hit(const ray& r, interval ray_t) const = 0;
 };

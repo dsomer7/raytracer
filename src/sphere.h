@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hittable.h"
+#include "interval.h"
 #include "vec3.h"
 #include "ray.h"
 
@@ -12,7 +13,7 @@ class sphere : public hittable {
     public: 
         sphere(const point3& center, double radius) : center(center), radius(std::max(0.0, radius)) {}
 
-        std::optional<hit_record> hit(const ray& r, double ray_tmin, double ray_tmax) const override {
+        std::optional<hit_record> hit(const ray& r, interval ray_t) const override {
             vec3 oc = center - r.origin();
             double a = r.direction().length_squared();
             double h = dot(r.direction(), oc);
@@ -26,9 +27,9 @@ class sphere : public hittable {
             // Finde the nearest root that lies in the acceptable range.
             double sqrtd = std::sqrt(discriminant);
             double root = (h - sqrtd) / a;
-            if (root <= ray_tmin || root >= ray_tmax) {
+            if (!ray_t.surrounds(root)) {
                 root = (h + sqrtd) / a;
-                if (root <= ray_tmin || root >= ray_tmax) {
+                if (!ray_t.surrounds(root)) {
                     return std::nullopt;
                 }
             }
