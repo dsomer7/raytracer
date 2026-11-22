@@ -15,6 +15,7 @@ class camera {
         double aspect_ratio = 1.0;      // image width divided by height
         int image_width = 100;          // in pixels
         int samples_per_pixel = 10;     // random samples averaged for each pixel
+        int max_depth = 10;             // maximum bumber of bounces per ray
 
         void render(const hittable& world, std::ostream& out) {
             initialize();
@@ -27,7 +28,7 @@ class camera {
                     color pixel_color(0, 0, 0);
                     for (int sample = 0; sample < samples_per_pixel; ++sample) {
                         ray r = get_ray(i, j);
-                        pixel_color += ray_color(r, world);
+                        pixel_color += ray_color(r, max_depth, world);
                     }
                     write_color(out, pixel_samples_scale * pixel_color);
                 }
@@ -82,9 +83,15 @@ class camera {
         }
 
 
-    color ray_color(const ray& r, const hittable& world) {
-        if (auto rec = world.hit(r, interval(0, infinity))) {
-            return 0.5 * (rec->normal + color(1, 1, 1));
+    color ray_color(const ray& r, int depth, const hittable& world) {
+        // Bounced too often: assume no more light gets here
+        if (depth <= 0) {
+            return color(0, 0, 0);
+        }
+
+        if (auto rec = world.hit(r, interval(0.001, infinity))) {
+            vec3 direction = rec->normal + random_unit_vector();
+            return 0.5 * ray_color(ray(rec->p, direction), depth - 1, world);
         }
 
         vec3 unit_direction = unit_vector(r.direction());
