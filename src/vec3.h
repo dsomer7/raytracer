@@ -40,8 +40,15 @@ struct vec3 {
     constexpr double length_squared() const {
         return x*x + y*y + z*z;
     }
+
     double length() const {
         return std::sqrt(length_squared());
+    }
+
+    // True if the vector is very close to zero in every direction
+    constexpr bool near_zero() const {
+        constexpr double s = 1e-8;
+        return (x > -s && x < s) && (y > -s && y < s) && (z > -s && z < s);
     }
 };
 
@@ -87,4 +94,9 @@ constexpr vec3 cross(const vec3& u, const vec3& v) {
 
 inline vec3 unit_vector(const vec3& v) {
     return v / v.length();
+}
+
+// v mirrored at a surface with unit normal n
+constexpr vec3 reflect(const vec3& v, const vec3& n) {
+    return v - 2 * dot(v, n) * n;
 }

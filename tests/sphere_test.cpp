@@ -1,8 +1,12 @@
 #include "check.h"
+#include "material.h"
 #include "sphere.h"
 
+#include <memory>
+
 int main() {
-    const sphere s(point3(0, 0, -1), 0.5);
+    auto mat = std::make_shared<lambertian>(color(0.5, 0.5, 0.5));
+    const sphere s(point3(0, 0, -1), 0.5, mat);
     const double inf = 1e30;
 
     // Straight at the centre: hits the near side at t = 0.5, z = -0.5.

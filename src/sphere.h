@@ -2,16 +2,19 @@
 
 #include "hittable.h"
 #include "interval.h"
+#include "material.h"
 #include "vec3.h"
 #include "ray.h"
 
 #include <optional>
 #include <cmath>
 #include <algorithm>
+#include <memory>
+#include <utility>
 
 class sphere : public hittable {
     public: 
-        sphere(const point3& center, double radius) : center(center), radius(std::max(0.0, radius)) {}
+        sphere(const point3& center, double radius, std::shared_ptr<material> mat) : center(center), radius(std::max(0.0, radius)), mat(std::move(mat)) {}
 
         std::optional<hit_record> hit(const ray& r, interval ray_t) const override {
             vec3 oc = center - r.origin();
@@ -39,11 +42,13 @@ class sphere : public hittable {
             rec.p = r.at(root);
             vec3 outward_normal = (rec.p - center) / radius;
             rec.set_face_normal(r, outward_normal);
+            rec.mat = mat.get();
             return rec;
         }
     
     private:
         point3 center;
         double radius;
+        std::shared_ptr<material> mat;
 };
 

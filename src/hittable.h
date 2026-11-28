@@ -6,10 +6,13 @@
 
 #include <optional>
 
+class material;
+
 // Everything we know about one ray-object intersection
 struct hit_record {
     point3 p;                       // where the ray hit
     vec3 normal;                    // unit length, always points against the ray
+    const material* mat = nullptr;  // the surface's material (not owned)
     double t = 0.0;                 // ray parameter at the hit: p == r.at(t)
     bool front_face = false;        // did the ray hit the outside of the surface?
 

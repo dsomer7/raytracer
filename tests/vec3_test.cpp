@@ -29,5 +29,14 @@ int main() {
     CHECK(near(unit_vector(vec3(10, 0, 0)).x, 1));
     CHECK(near(unit_vector(b).length(), 1));
 
+    // near zero
+    CHECK(vec3(1e-9, -1e-9, 0).near_zero());
+    CHECK(!vec3(1e-9, 0.1, 0).near_zero());
+
+    // Reflection: a ray going down-right bounces off a floor (normal up) to go up-right.
+    vec3 r = reflect(vec3(1, -1, 0), vec3(0, 1, 0));
+    CHECK(near(r.x, 1) && near(r.y, 1) && near(r.z, 0));
+    static_assert(reflect(vec3(0, -1, 0), vec3(0, 1, 0)).y == 1.0);    
+
     return report("vec3_test");
 }
