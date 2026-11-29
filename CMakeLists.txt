@@ -10,8 +10,12 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+find_package(Threads REQUIRED)
+
 add_executable(raytracer src/main.cpp)
 target_compile_options(raytracer PRIVATE -Wall -Wextra -Wpedantic)
+
+target_link_libraries(raytracer PRIVATE Threads::Threads)
 
 enable_testing()
 
@@ -19,6 +23,7 @@ function(add_unit_test name)
     add_executable(${name} tests/${name}.cpp)
     target_include_directories(${name} PRIVATE src)
     target_compile_options(${name} PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(${name} PRIVATE Threads::Threads)
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 

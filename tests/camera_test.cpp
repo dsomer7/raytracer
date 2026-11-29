@@ -1,7 +1,10 @@
 #include "camera.h"
 #include "check.h"
 #include "hittable_list.h"
+#include "material.h"
+#include "sphere.h"
 
+#include <memory>
 #include <sstream>
 #include <string>
 
@@ -39,6 +42,20 @@ int main() {
     std::istringstream first(out.str());
     first >> format >> width >> height >> max_value >> r >> g >> b;
     CHECK(r < 255 && b == 255);
+
+    // The image must not depend on the number of threads.
+    hittable_list scene;
+    scene.add(std::make_shared<sphere>(point3(0, 0, -1), 0.5,
+                                       std::make_shared<lambertian>(color(0.5, 0.5, 0.5))));
+    camera multi;
+    multi.image_width = 16;
+    multi.samples_per_pixel = 4;
+    std::ostringstream one_thread, many_threads;
+    multi.threads = 1;
+    multi.render(scene, one_thread);
+    multi.threads = 4;
+    multi.render(scene, many_threads);
+    CHECK(one_thread.str() == many_threads.str());
 
     return report("camera_test");
 }

@@ -9,9 +9,13 @@
 #include "vec3.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <iostream>
+#include <mutex>
 #include <numbers>
+#include <thread>
+#include <vector>
 
 class camera {
     public:
@@ -25,25 +29,59 @@ class camera {
         vec3 vup = vec3(0, 1, 0);           // which way is "up" for the camera
         double defocus_angle = 0;           // how wide the cone of rays through each pixel is, in degrees
         double focus_dist = 10;             // distance from lookfrom to the plane that's perfectly sharp
+        int threads = 0;                    // threads to render with; 0 means one per hardware thread
 
         void render(const hittable& world, std::ostream& out) {
             initialize();
 
-            out << "P3\n" << image_width << ' ' << image_height << "\n255\n";
+            // Every thread writes its pixels here; the file is written at the end.
+            std::vector<color> framebuffer(image_width * image_height);
 
-            for (int j = 0; j < image_height; ++j) {
-                std::clog << "\rScanlines remaining: " << (image_height - j) << ' ' << std::flush;
-                for (int i = 0; i < image_width; ++i) {
-                    color pixel_color(0, 0, 0);
-                    for (int sample = 0; sample < samples_per_pixel; ++sample) {
-                        ray r = get_ray(i, j);
-                        pixel_color += ray_color(r, max_depth, world);
+            std::atomic<int> next_row = 0;   // the next row nobody has started yet
+            int rows_done = 0;               // protected by progress_mutex
+            std::mutex progress_mutex;
+
+            // What each thread does: take the next free row, render it, repeat.
+            auto worker = [&]() {
+                while (true) {
+                    int j = next_row++;
+                    if (j >= image_height) {
+                        return;
                     }
-                    write_color(out, pixel_samples_scale * pixel_color);
+
+                    // Seed by row: the row's random numbers don't depend on which
+                    // thread renders it, so the image is the same for any thread count.
+                    seed_random(12345 + j);
+
+                    for (int i = 0; i < image_width; ++i) {
+                        color pixel_color(0, 0, 0);
+                        for (int sample = 0; sample < samples_per_pixel; ++sample) {
+                            ray r = get_ray(i, j);
+                            pixel_color += ray_color(r, max_depth, world);
+                        }
+                        framebuffer[j * image_width + i] = pixel_samples_scale * pixel_color;
+                    }
+
+                    std::lock_guard<std::mutex> lock(progress_mutex);
+                    ++rows_done;
+                    std::clog << "\rScanlines remaining: " << (image_height - rows_done) << ' '
+                              << std::flush;
                 }
+            };
+
+            {
+                std::vector<std::jthread> pool;
+                for (int t = 0; t < thread_count(); ++t) {
+                    pool.emplace_back(worker);
+                }
+            }  // the jthreads are joined here: all rows are done
+
+            out << "P3\n" << image_width << ' ' << image_height << "\n255\n";
+            for (const color& pixel : framebuffer) {
+                write_color(out, pixel);
             }
 
-            std::clog << "\nDone.                   \n";
+            std::clog << "\rDone.                    \n";
         }
 
     private:
@@ -94,6 +132,13 @@ class camera {
             defocus_disk_v = v * defocus_radius;
         }
 
+        int thread_count() const {
+            if (threads > 0) {
+                return threads;
+            }
+            return std::max(1, int(std::thread::hardware_concurrency()));
+        }
+
         static double degrees_to_radians(double degrees) {
             return degrees * std::numbers::pi / 180.0;
         }
@@ -118,7 +163,7 @@ class camera {
         }
 
 
-    color ray_color(const ray& r, int depth, const hittable& world) {
+    color ray_color(const ray& r, int depth, const hittable& world) const {
         // Bounced too often: assume no more light gets here
         if (depth <= 0) {
             return color(0, 0, 0);

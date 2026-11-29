@@ -5,10 +5,10 @@
 #include <cmath>
 #include <random>
 
-// The random number generator the whole program shares
-inline std::mt19937 random_generator(12345);
+// Each thread has its own random number generator
+inline thread_local std::mt19937 random_generator(12345);
 
-// Restart the random sequence. The same seed always gives the same numbers
+// Restart this thread's random sequence. The same seed always gives the same numbers
 inline void seed_random(unsigned int seed) {
     random_generator.seed(seed);
 }

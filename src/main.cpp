@@ -15,7 +15,7 @@
 #include <vector>
 
 // Four spheres, seen from above and to the left, with depth of field.
-void render_three_spheres(std::ostream& out) {
+void render_three_spheres(int threads, std::ostream& out) {
     auto material_ground = std::make_shared<lambertian>(color(0.8, 0.8, 0.0));
     auto material_center = std::make_shared<lambertian>(color(0.1, 0.2, 0.5));
     auto material_left = std::make_shared<dielectric>(1.50);
@@ -34,6 +34,7 @@ void render_three_spheres(std::ostream& out) {
     cam.image_width = 400;
     cam.samples_per_pixel = 100;
     cam.max_depth = 50;
+    cam.threads = threads;
 
     cam.vfov = 20;
     cam.lookfrom = point3(-2, 2, 1);
@@ -47,7 +48,7 @@ void render_three_spheres(std::ostream& out) {
 }
 
 // A field of random small spheres around three big ones.
-void render_final_scene(int image_width, int samples_per_pixel, std::ostream& out) {
+void render_final_scene(int image_width, int samples_per_pixel, int threads, std::ostream& out) {
     hittable_list world;
 
     auto ground_material = std::make_shared<lambertian>(color(0.5, 0.5, 0.5));
@@ -95,6 +96,7 @@ void render_final_scene(int image_width, int samples_per_pixel, std::ostream& ou
     cam.image_width = image_width;
     cam.samples_per_pixel = samples_per_pixel;
     cam.max_depth = 50;
+    cam.threads = threads;
 
     cam.vfov = 20;
     cam.lookfrom = point3(13, 2, 3);
@@ -109,7 +111,7 @@ void render_final_scene(int image_width, int samples_per_pixel, std::ostream& ou
 
 // Renders the final-scene preview several times and reports the fastest and the median time
 // Every run starts from the same seed, so every run does exactly the same work
-void run_benchmark(int runs) {
+void run_benchmark(int threads, int runs) {
     std::vector<double> seconds;
     std::string first_image;
     bool all_identical = true;
@@ -119,7 +121,7 @@ void run_benchmark(int runs) {
         std::ostringstream image;
 
         auto start = std::chrono::steady_clock::now();
-        render_final_scene(400, 10, image);
+        render_final_scene(400, 10, threads, image);
         std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
 
         seconds.push_back(elapsed.count());
@@ -140,21 +142,23 @@ void run_benchmark(int runs) {
 int main(int argc, char* argv[]) {
     // Which scene? The first command-line argument decides; no argument means the default.
     std::string scene = argc > 1 ? argv[1] : "final-preview";
+    // How many threads? The second argument; no argument (or 0) means all hardware threads
+    int threads = argc > 2 ? std::stoi(argv[2]) : 0;
 
     auto start = std::chrono::steady_clock::now();
 
     if (scene == "three-spheres") {
-        render_three_spheres(std::cout);
+        render_three_spheres(threads, std::cout);
     } else if (scene == "final-preview") {
-        render_final_scene(400, 10, std::cout);
+        render_final_scene(400, 10, threads, std::cout);
     } else if (scene == "final") {
-        render_final_scene(1200, 100, std::cout);
+        render_final_scene(1200, 100, threads, std::cout);
     } else if (scene == "bench") {
-        run_benchmark(5);
+        run_benchmark(5, threads);
         return 0;
     } else {
         std::cerr << "Unknown scene: " << scene << '\n'
-                  << "Usage: raytracer [three-spheres | final-preview | final | bench]\n";
+                  << "Usage: raytracer [three-spheres | final-preview | final | bench] [threads]\n";
         return 1;
     }
 
