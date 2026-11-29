@@ -3,6 +3,8 @@
 #include "material.h"
 #include "vec3.h"
 
+#include <cmath>
+
 // A hit on a floor at the origin, normal pointing up.
 static hit_record floor_hit() {
     hit_record rec;
@@ -48,6 +50,36 @@ int main() {
         }
     }
     CHECK(absorbed > 0 && absorbed < 10000);
+
+    // Glass never absorbs, and never changes the colour.
+    dielectric glass(1.5);
+    auto g = glass.scatter(incoming, rec);
+    CHECK(g && near(g->attenuation.x, 1) && near(g->attenuation.y, 1) && near(g->attenuation.z, 1));
+
+    // Straight down into glass: almost everything refracts (goes down, into it),
+    // about 4% reflects (goes up).
+    const ray straight_down(point3(0, 1, 0), vec3(0, -1, 0));
+    int reflected = 0;
+    for (int k = 0; k < 10000; ++k) {
+        auto s = glass.scatter(straight_down, rec);
+        if (s && s->scattered.direction().y > 0) {
+            ++reflected;
+        }
+    }
+    CHECK(reflected > 200 && reflected < 600);
+
+    // From inside the glass at a steep angle (60° from the normal):
+    // 1.5 * sin(60°) > 1, total internal reflection, every time.
+    hit_record inside = rec;
+    inside.front_face = false;
+    inside.normal = vec3(0, -1, 0);  // stored normal points against the ray
+    const ray from_inside(point3(0, -1, 0), vec3(std::sqrt(3.0), 1, 0));
+    bool always_reflects = true;
+    for (int k = 0; k < 1000; ++k) {
+        auto s = glass.scatter(from_inside, inside);
+        always_reflects = always_reflects && s && s->scattered.direction().y < 0;
+    }
+    CHECK(always_reflects);
 
     return report("material_test");
 }

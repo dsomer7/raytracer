@@ -2,7 +2,6 @@
 #include "vec3.h"
 
 #include <cmath>
-#include <iostream>
 
 
 int main() {
@@ -36,7 +35,17 @@ int main() {
     // Reflection: a ray going down-right bounces off a floor (normal up) to go up-right.
     vec3 r = reflect(vec3(1, -1, 0), vec3(0, 1, 0));
     CHECK(near(r.x, 1) && near(r.y, 1) && near(r.z, 0));
-    static_assert(reflect(vec3(0, -1, 0), vec3(0, 1, 0)).y == 1.0);    
+    static_assert(reflect(vec3(0, -1, 0), vec3(0, 1, 0)).y == 1.0);   
+    
+    // Refraction straight through a surface doesn´t bend the ray
+    vec3 straight = refract(vec3(0, -1, 0), vec3(0, 1, 0), 1.0 / 1.5);
+    CHECK(near(straight.x, 0) && near(straight.y, -1));
+
+    // At 45° from air into glass, Snell's law: sin(out) = sin(45°) / 1.5.
+    vec3 bent = refract(unit_vector(vec3(1, -1, 0)), vec3(0, 1, 0), 1.0 / 1.5);
+    CHECK(near(bent.x, std::sqrt(0.5) / 1.5));
+    CHECK(near(bent.length(), 1));
+    CHECK(bent.y < 0);  // still going down, into the glass    
 
     return report("vec3_test");
 }

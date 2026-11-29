@@ -6,6 +6,7 @@
 #include "ray.h"
 #include "vec3.h"
 
+#include <cmath>
 #include <optional>
 
 // What happens when light bounces off a surface
@@ -63,4 +64,45 @@ class metal : public material {
     private:
         color albedo;
         double fuzz;
+};
+
+// Glass, water, diamond: lets light through, bending it
+// Glass, water, diamond: refracts when it can, reflects when it must,
+// and sometimes reflects anyway (more at grazing angles).
+class dielectric : public material {
+public:
+    // refraction_index: of the material relative to its surroundings
+    // (1.5 for glass in air, 1.33 for water).
+    explicit dielectric(double refraction_index) : refraction_index(refraction_index) {}
+
+    std::optional<scatter_result> scatter(const ray& r_in,
+                                          const hit_record& rec) const override {
+        // Entering the material from outside, or leaving it from inside?
+        double ri = rec.front_face ? (1.0 / refraction_index) : refraction_index;
+
+        vec3 unit_direction = unit_vector(r_in.direction());
+        double cos_theta = std::fmin(dot(-unit_direction, rec.normal), 1.0);
+        double sin_theta = std::sqrt(1.0 - cos_theta * cos_theta);
+
+        bool cannot_refract = ri * sin_theta > 1.0;  // total internal reflection
+        vec3 direction;
+        if (cannot_refract || reflectance(cos_theta, ri) > random_double()) {
+            direction = reflect(unit_direction, rec.normal);
+        } else {
+            direction = refract(unit_direction, rec.normal, ri);
+        }
+
+        // Clear glass absorbs nothing.
+        return scatter_result{color(1.0, 1.0, 1.0), ray(rec.p, direction)};
+    }
+
+private:
+    double refraction_index;
+
+    // Schlick's approximation: the fraction of light reflected at this angle.
+    static double reflectance(double cosine, double ri) {
+        double r0 = (1 - ri) / (1 + ri);
+        r0 = r0 * r0;
+        return r0 + (1 - r0) * std::pow(1 - cosine, 5);
+    }
 };
