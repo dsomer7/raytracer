@@ -3,3 +3,6 @@ build/
 *.png
 !renders/*.png
 lessons/
+build-prof/
+perf.data*
+BENCHMARKS.md

@@ -5,11 +5,17 @@
 #include <cmath>
 #include <random>
 
-// A random double in [0, 1)
+// The random number generator the whole program shares
+inline std::mt19937 random_generator(12345);
+
+// Restart the random sequence. The same seed always gives the same numbers
+inline void seed_random(unsigned int seed) {
+    random_generator.seed(seed);
+}
+
 inline double random_double() {
-    static std::mt19937 generator(12345);
-    static std::uniform_real_distribution<double> distribution(0.0, 1.0);
-    return distribution(generator);
+    std::uniform_real_distribution<double> distribution(0.0, 1.0);
+    return distribution(random_generator);
 }
 
 // A random double in [min, max)

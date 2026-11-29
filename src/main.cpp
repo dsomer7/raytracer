@@ -6,12 +6,16 @@
 #include "sphere.h"
 #include "vec3.h"
 
+#include <algorithm>
+#include <chrono>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <string>
+#include <vector>
 
 // Four spheres, seen from above and to the left, with depth of field.
-void render_three_spheres() {
+void render_three_spheres(std::ostream& out) {
     auto material_ground = std::make_shared<lambertian>(color(0.8, 0.8, 0.0));
     auto material_center = std::make_shared<lambertian>(color(0.1, 0.2, 0.5));
     auto material_left = std::make_shared<dielectric>(1.50);
@@ -39,11 +43,11 @@ void render_three_spheres() {
     cam.defocus_angle = 10.0;
     cam.focus_dist = 3.4;
 
-    cam.render(world, std::cout);
+    cam.render(world, out);
 }
 
 // A field of random small spheres around three big ones.
-void render_final_scene(int image_width, int samples_per_pixel) {
+void render_final_scene(int image_width, int samples_per_pixel, std::ostream& out) {
     hittable_list world;
 
     auto ground_material = std::make_shared<lambertian>(color(0.5, 0.5, 0.5));
@@ -100,22 +104,60 @@ void render_final_scene(int image_width, int samples_per_pixel) {
     cam.defocus_angle = 0.6;
     cam.focus_dist = 10.0;
 
-    cam.render(world, std::cout);
+    cam.render(world, out);
+}
+
+// Renders the final-scene preview several times and reports the fastest and the median time
+// Every run starts from the same seed, so every run does exactly the same work
+void run_benchmark(int runs) {
+    std::vector<double> seconds;
+    std::string first_image;
+    bool all_identical = true;
+
+    for (int run = 0; run < runs; ++run) {
+        seed_random(12345);
+        std::ostringstream image;
+
+        auto start = std::chrono::steady_clock::now();
+        render_final_scene(400, 10, image);
+        std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
+
+        seconds.push_back(elapsed.count());
+        std::clog << "Run " << (run + 1) << ": " << elapsed.count() << " s\n";
+
+        if (run == 0) {
+            first_image = image.str();
+        } else if (image.str() != first_image) {
+            all_identical = false;
+        }
+    }
+
+    std::sort(seconds.begin(), seconds.end());
+    std::clog << "Fastest: " << seconds.front() << "s, median: " << seconds[seconds.size() / 2] << " s\n";
+    std::clog << (all_identical ? "All runs produced identical images.\n" : "WARNING: runs produced different images!\n");
 }
 
 int main(int argc, char* argv[]) {
     // Which scene? The first command-line argument decides; no argument means the default.
     std::string scene = argc > 1 ? argv[1] : "final-preview";
 
+    auto start = std::chrono::steady_clock::now();
+
     if (scene == "three-spheres") {
-        render_three_spheres();
+        render_three_spheres(std::cout);
     } else if (scene == "final-preview") {
-        render_final_scene(400, 10);
+        render_final_scene(400, 10, std::cout);
     } else if (scene == "final") {
-        render_final_scene(1200, 100);
+        render_final_scene(1200, 100, std::cout);
+    } else if (scene == "bench") {
+        run_benchmark(5);
+        return 0;
     } else {
         std::cerr << "Unknown scene: " << scene << '\n'
-                  << "Usage: raytracer [three-spheres | final-preview | final]\n";
+                  << "Usage: raytracer [three-spheres | final-preview | final | bench]\n";
         return 1;
     }
+
+    std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
+    std::clog << "Render time: " << elapsed.count() << " s\n";
 }

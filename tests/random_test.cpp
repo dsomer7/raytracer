@@ -59,5 +59,13 @@ int main() {
     CHECK(all_in_disk);
     CHECK((disk_total / n).length() < 0.01);
 
+    // The same seed gives the same sequence
+    seed_random(42);
+    double first = random_double();
+    double second = random_double();
+    seed_random(42);
+    CHECK(random_double() == first);
+    CHECK(random_double() == second);
+
     return report("random_test");
 }
