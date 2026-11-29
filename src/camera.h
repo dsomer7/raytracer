@@ -9,14 +9,22 @@
 #include "vec3.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
+#include <numbers>
 
 class camera {
     public:
-        double aspect_ratio = 1.0;      // image width divided by height
-        int image_width = 100;          // in pixels
-        int samples_per_pixel = 10;     // random samples averaged for each pixel
-        int max_depth = 10;             // maximum bumber of bounces per ray
+        double aspect_ratio = 1.0;          // image width divided by height
+        int image_width = 100;              // in pixels
+        int samples_per_pixel = 10;         // random samples averaged for each pixel
+        int max_depth = 10;                 // maximum bumber of bounces per ray
+        double vfov = 90;                   // vertical field of view, in degrees
+        point3 lookfrom  = point3(0, 0, 0); // where the camera is
+        point3 lookat = point3(0, 0, -1);   // the point it looks at
+        vec3 vup = vec3(0, 1, 0);           // which way is "up" for the camera
+        double defocus_angle = 0;           // how wide the cone of rays through each pixel is, in degrees
+        double focus_dist = 10;             // distance from lookfrom to the plane that's perfectly sharp
 
         void render(const hittable& world, std::ostream& out) {
             initialize();
@@ -45,37 +53,63 @@ class camera {
         point3 pixel00_loc;                 // centre of pixel (0, 0) the top left one
         vec3 pixel_delta_u;                 // offset to the pixel to the right
         vec3 pixel_delta_v;                 // offset to the pixel below
+        vec3 u, v, w;                       // camera frame: right, up, backwards (opposite the view direction)
+        vec3 defocus_disk_u;                // the lens disk's horizontal radius
+        vec3 defocus_disk_v;                // the lens disk's vertical radius
 
         void initialize() {
             image_height = std::max(1, int(image_width / aspect_ratio));
 
             pixel_samples_scale = 1.0 / samples_per_pixel;
             
-            // Viewport dimentions
-            double focal_length = 1.0;
-            double viewport_height = 2.0;
-            double viewport_width = viewport_height * (double (image_width) / image_height);
-            
-            center = point3(0, 0, 0);
+            center = lookfrom;
 
-            // Vectors along the viewport's edges: u goes right, v goes down.
-            vec3 viewport_u(viewport_width, 0, 0);
-            vec3 viewport_v(0, -viewport_height, 0);
+            // Viewport dimensions, from the field of view
+            // The viewport sits on the focus plane, where everything is sharp
+            double theta = degrees_to_radians(vfov);
+            double h = std::tan(theta / 2);
+            double viewport_height = 2 * h * focus_dist;
+            double viewport_width = viewport_height * (double(image_width) / image_height);
+
+            // The camera's own coordinate frame: three perpendicular unit vectors
+            w = unit_vector(lookfrom - lookat);
+            u = unit_vector(cross(vup, w));
+            v = cross(w, u);
+
+            // Vectors along the viewport's edges: viewport_u goes right, viewport_v goes down
+            vec3 viewport_u = viewport_width * u;
+            vec3 viewport_v = viewport_height * -v;
 
             // Distance from one pixel centre to the next.
             pixel_delta_u = viewport_u / image_width;
             pixel_delta_v = viewport_v / image_height;
 
             // Where the top-left pixel's centre is.
-            point3 viewport_upper_left = center - vec3(0, 0, focal_length) - viewport_u / 2 - viewport_v / 2;
+            point3 viewport_upper_left = center - (focus_dist * w) - viewport_u / 2 - viewport_v / 2;
             pixel00_loc = viewport_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
+
+            // The lens: a disk around the camera centre, sized by the defocus angle
+            double defocus_radius = focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
+            defocus_disk_u = u * defocus_radius;
+            defocus_disk_v = v * defocus_radius;
         }
 
-        // A ray from the camera centre through a random point inside pixel (i, j)
+        static double degrees_to_radians(double degrees) {
+            return degrees * std::numbers::pi / 180.0;
+        }
+
+        // A ray from a random point on the lens through a random point inside pixel (i, j)
         ray get_ray(int i, int j) const {
             vec3 offset = sample_square();
             point3 pixel_sample = pixel00_loc + ((i + offset.x) * pixel_delta_u) + ((j + offset.y) * pixel_delta_v);
-            return ray(center, pixel_sample - center);
+            point3 ray_origin = (defocus_angle <= 0) ? center : defocus_disk_sample();
+            return ray(ray_origin, pixel_sample - ray_origin);
+        }
+
+        // A random point on the lens disk
+        point3 defocus_disk_sample() const {
+            vec3 p = random_in_unit_disk();
+            return center + (p.x * defocus_disk_u) + (p.y * defocus_disk_v);
         }
 
         // A random point in the square from (-0.5, -0.5) to (0.5, 0.5)

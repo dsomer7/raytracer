@@ -48,5 +48,16 @@ int main() {
     }
     CHECK(all_above);
 
+    // Points in the unit disk: inside the circle, flat (z = 0), centred on the origin
+    vec3 disk_total(0, 0, 0);
+    bool all_in_disk = true;
+    for (int k = 0; k < n; ++k) {
+        vec3 p = random_in_unit_disk();
+        all_in_disk = all_in_disk && p.length_squared() < 1 && p.z == 0;
+        disk_total += p;
+    }
+    CHECK(all_in_disk);
+    CHECK((disk_total / n).length() < 0.01);
+
     return report("random_test");
 }

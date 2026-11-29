@@ -42,3 +42,12 @@ inline vec3 random_on_hemisphere(const vec3& normal) {
     return -on_unit_sphere;
 }
 
+// A random point inside the unit disk in the xy plane (z = 0)
+inline vec3 random_in_unit_disk() {
+    while (true) {
+        vec3 p(random_double(-1, 1), random_double(-1, 1), 0);
+        if (p.length_squared() < 1) {
+            return p;
+        }
+    }
+}
