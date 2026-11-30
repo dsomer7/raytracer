@@ -2,6 +2,7 @@
 
 #include "color.h"
 #include "hittable.h"
+#include "image.h"
 #include "interval.h"
 #include "material.h"
 #include "random.h"
@@ -11,9 +12,12 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
+#include <functional>
 #include <iostream>
 #include <mutex>
 #include <numbers>
+#include <optional>
 #include <thread>
 #include <vector>
 
@@ -30,63 +34,42 @@ class camera {
         double defocus_angle = 0;           // how wide the cone of rays through each pixel is, in degrees
         double focus_dist = 10;             // distance from lookfrom to the plane that's perfectly sharp
         int threads = 0;                    // threads to render with; 0 means one per hardware thread
+        std::optional<color> background;    // colour of rays that hit nothing; empty: the sky
 
-        void render(const hittable& world, std::ostream& out) {
+        // Called after each pass with the image so far and the samples per pixel done.
+        // Return false to stop rendering early.
+        using pass_callback = std::function<bool(const image&, int)>;
+
+        // Renders the image. Without a callback, in one pass. With one, in passes of
+        // samples_per_pass samples each, calling it after every pass: a progressive render.
+        image render(const hittable& world, const pass_callback& on_pass = nullptr,
+                     int samples_per_pass = 0) {
             initialize();
 
-            // Every thread writes its pixels here; the file is written at the end.
-            std::vector<color> framebuffer(image_width * image_height);
+            int per_pass = (on_pass && samples_per_pass > 0) ? samples_per_pass : samples_per_pixel;
+            std::vector<color> sum(image_width * image_height);  // all samples so far, added up
+            int done = 0;
 
-            std::atomic<int> next_row = 0;   // the next row nobody has started yet
-            int rows_done = 0;               // protected by progress_mutex
-            std::mutex progress_mutex;
+            for (int pass = 0; done < samples_per_pixel; ++pass) {
+                int samples = std::min(per_pass, samples_per_pixel - done);
+                render_pass(world, sum, samples, pass);
+                done += samples;
 
-            // What each thread does: take the next free row, render it, repeat.
-            auto worker = [&]() {
-                while (true) {
-                    int j = next_row++;
-                    if (j >= image_height) {
-                        return;
-                    }
-
-                    // Seed by row: the row's random numbers don't depend on which
-                    // thread renders it, so the image is the same for any thread count.
-                    seed_random(12345 + j);
-
-                    for (int i = 0; i < image_width; ++i) {
-                        color pixel_color(0, 0, 0);
-                        for (int sample = 0; sample < samples_per_pixel; ++sample) {
-                            ray r = get_ray(i, j);
-                            pixel_color += ray_color(r, max_depth, world);
-                        }
-                        framebuffer[j * image_width + i] = pixel_samples_scale * pixel_color;
-                    }
-
-                    std::lock_guard<std::mutex> lock(progress_mutex);
-                    ++rows_done;
-                    std::clog << "\rScanlines remaining: " << (image_height - rows_done) << ' '
-                              << std::flush;
+                image current = average(sum, done);
+                bool keep_going = !on_pass || on_pass(current, done);  // always report every pass
+                if (done == samples_per_pixel || !keep_going) {
+                    std::clog << "\rDone.                    \n";
+                    return current;
                 }
-            };
-
-            {
-                std::vector<std::jthread> pool;
-                for (int t = 0; t < thread_count(); ++t) {
-                    pool.emplace_back(worker);
-                }
-            }  // the jthreads are joined here: all rows are done
-
-            out << "P3\n" << image_width << ' ' << image_height << "\n255\n";
-            for (const color& pixel : framebuffer) {
-                write_color(out, pixel);
             }
-
-            std::clog << "\rDone.                    \n";
+            return average(sum, done);  // only reached if samples_per_pixel <= 0
         }
+
+        // Renders and writes the image as a PPM, in one pass.
+        void render(const hittable& world, std::ostream& out) { write_ppm(out, render(world)); }
 
     private:
         int image_height = 0;               // computed from image_width and aspect_ratio
-        double pixel_samples_scale = 1.0;   // 1 / samples per pixel: turns a sum into an average
         point3 center;                      // camera centr
         point3 pixel00_loc;                 // centre of pixel (0, 0) the top left one
         vec3 pixel_delta_u;                 // offset to the pixel to the right
@@ -98,8 +81,6 @@ class camera {
         void initialize() {
             image_height = std::max(1, int(image_width / aspect_ratio));
 
-            pixel_samples_scale = 1.0 / samples_per_pixel;
-            
             center = lookfrom;
 
             // Viewport dimensions, from the field of view
@@ -130,6 +111,59 @@ class camera {
             double defocus_radius = focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
             defocus_disk_u = u * defocus_radius;
             defocus_disk_v = v * defocus_radius;
+        }
+
+        // Adds `samples` more samples to every pixel's sum, on all threads.
+        void render_pass(const hittable& world, std::vector<color>& sum, int samples, int pass) const {
+            std::atomic<int> next_row = 0;   // the next row nobody has started yet
+            int rows_done = 0;               // protected by progress_mutex
+            std::mutex progress_mutex;
+
+            // What each thread does: take the next free row, render it, repeat.
+            auto worker = [&]() {
+                while (true) {
+                    int j = next_row++;
+                    if (j >= image_height) {
+                        return;
+                    }
+
+                    // Seed by row and pass: the row's random numbers don't depend on which
+                    // thread renders it, so the image is the same for any thread count.
+                    seed_random(12345 + j + pass * 1000003);
+
+                    for (int i = 0; i < image_width; ++i) {
+                        color pixel_color(0, 0, 0);
+                        for (int sample = 0; sample < samples; ++sample) {
+                            ray r = get_ray(i, j);
+                            pixel_color += ray_color(r, max_depth, world);
+                        }
+                        sum[j * image_width + i] += pixel_color;
+                    }
+
+                    std::lock_guard<std::mutex> lock(progress_mutex);
+                    ++rows_done;
+                    std::clog << "\rScanlines remaining: " << (image_height - rows_done) << ' '
+                              << std::flush;
+                }
+            };
+
+            std::vector<std::jthread> pool;
+            for (int t = 0; t < thread_count(); ++t) {
+                pool.emplace_back(worker);
+            }
+        }  // the jthreads are joined here, when pool is destroyed: the pass is done
+
+        // The average of `samples` samples per pixel, as an image.
+        image average(const std::vector<color>& sum, int samples) const {
+            image img;
+            img.width = image_width;
+            img.height = image_height;
+            img.pixels.resize(sum.size());
+            double scale = 1.0 / samples;
+            for (std::size_t k = 0; k < sum.size(); ++k) {
+                img.pixels[k] = scale * sum[k];
+            }
+            return img;
         }
 
         int thread_count() const {
@@ -170,10 +204,17 @@ class camera {
         }
 
         if (auto rec = world.hit(r, interval(0.001, infinity))) {
+            // Light the surface gives off itself, plus the light it reflects.
+            color emission = rec->mat->emitted(rec->u, rec->v, rec->p);
             if (auto s = rec->mat->scatter(r, *rec)) {
-                return s ->attenuation * ray_color(s->scattered, depth - 1, world);
+                return emission + s->attenuation * ray_color(s->scattered, depth - 1, world);
             }
-            return color(0, 0, 0);
+            return emission;
+        }
+
+        // The ray escaped: it sees the background.
+        if (background) {
+            return *background;
         }
 
         vec3 unit_direction = unit_vector(r.direction());

@@ -1,0 +1,29 @@
+{
+    "camera": {
+        "aspect_ratio": 1.0,
+        "width": 600,
+        "samples_per_pixel": 200,
+        "max_depth": 50,
+        "background": [0, 0, 0],
+        "vfov": 40,
+        "lookfrom": [278, 278, -800],
+        "lookat": [278, 278, 0],
+        "vup": [0, 1, 0]
+    },
+    "materials": {
+        "red":   {"type": "lambertian", "color": [0.65, 0.05, 0.05]},
+        "white": {"type": "lambertian", "color": [0.73, 0.73, 0.73]},
+        "green": {"type": "lambertian", "color": [0.12, 0.45, 0.15]},
+        "lamp":  {"type": "light", "color": [15, 15, 15]}
+    },
+    "objects": [
+        {"type": "quad", "corner": [555, 0, 0], "u": [0, 555, 0], "v": [0, 0, 555], "material": "green"},
+        {"type": "quad", "corner": [0, 0, 0], "u": [0, 555, 0], "v": [0, 0, 555], "material": "red"},
+        {"type": "quad", "corner": [0, 0, 0], "u": [555, 0, 0], "v": [0, 0, 555], "material": "white"},
+        {"type": "quad", "corner": [555, 555, 555], "u": [-555, 0, 0], "v": [0, 0, -555], "material": "white"},
+        {"type": "quad", "corner": [0, 0, 555], "u": [555, 0, 0], "v": [0, 555, 0], "material": "white"},
+        {"type": "quad", "corner": [343, 554, 332], "u": [-130, 0, 0], "v": [0, 0, -105], "material": "lamp"},
+        {"type": "box", "min": [265, 0, 295], "max": [430, 330, 460], "rotate": 15, "material": "white"},
+        {"type": "box", "min": [130, 0, 65], "max": [295, 165, 230], "rotate": -18, "material": "white"}
+    ]
+}

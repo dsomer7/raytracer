@@ -81,5 +81,13 @@ int main() {
     }
     CHECK(always_reflects);
 
+    // Ordinary materials give off no light.
+    CHECK(matte.emitted(0, 0, point3()).length() == 0);
+
+    // A light gives off its colour and reflects nothing.
+    diffuse_light lamp(color(4, 3, 2));
+    CHECK(near(lamp.emitted(0, 0, point3()).x, 4) && near(lamp.emitted(0, 0, point3()).z, 2));
+    CHECK(!lamp.scatter(incoming, rec));
+
     return report("material_test");
 }

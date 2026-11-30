@@ -15,6 +15,8 @@ struct hit_record {
     vec3 normal;                    // unit length, always points against the ray
     const material* mat = nullptr;  // the surface's material (not owned)
     double t = 0.0;                 // ray parameter at the hit: p == r.at(t)
+    double u = 0.0;                 // texture coordinates of the hit point
+    double v = 0.0;
     bool front_face = false;        // did the ray hit the outside of the surface?
 
     // outward_normal must have unit length.

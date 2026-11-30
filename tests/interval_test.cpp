@@ -34,6 +34,10 @@ int main() {
     interval same(interval::empty, i);
     CHECK(near(same.min, 1) && near(same.max, 3));   
 
+    // expand widens symmetrically.
+    interval wider = i.expand(1.0);
+    CHECK(near(wider.min, 0.5) && near(wider.max, 3.5));
+
     static_assert(interval(0, 1).surrounds(0.5));
 
     return report("interval_test");

@@ -18,6 +18,9 @@ struct interval {
 
     constexpr double size() const { return max - min; }
 
+    // The interval made wider by delta (half on each side)
+    constexpr interval expand(double delta) const { return interval(min - delta / 2, max + delta / 2); }
+
     // min <= x <= max: the end points count
     constexpr bool contains(double x) const { return min <= x && x <= max; }
 

@@ -36,6 +36,14 @@ int main() {
     CHECK(near(both.z.min, 0) && near(both.z.max, 3));
     CHECK(both.longest_axis() == 0);
 
+    // A flat box (zero thickness in y) can't be hit: the y slab has no inside.
+    // Padding gives it a tiny thickness, and then it can.
+    const aabb flat(point3(-1, 0, -1), point3(1, 0, 1));
+    const ray down(point3(0.2, 5, 0.3), vec3(0, -1, 0));
+    CHECK(!flat.hit(down, interval(0, infinity)));
+    CHECK(flat.padded().hit(down, interval(0, infinity)));
+    CHECK(near(flat.padded().x.min, -1));  // thick axes are unchanged
+
     // The default box is empty: nothing hits it.
     CHECK(!aabb().hit(ray(point3(0, 0, 5), vec3(0, 0, -1)), interval(0, infinity)));
 

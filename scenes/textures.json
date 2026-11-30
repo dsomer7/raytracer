@@ -1,0 +1,25 @@
+{
+    "camera": {
+        "aspect_ratio": 1.7777777777777777,
+        "width": 800,
+        "samples_per_pixel": 100,
+        "max_depth": 50,
+        "vfov": 30,
+        "lookfrom": [0.5, 2.0, 6.5],
+        "lookat": [0.2, 0.6, 0],
+        "vup": [0, 1, 0]
+    },
+    "materials": {
+        "spot":    {"type": "lambertian", "texture": {"type": "image", "file": "../models/spot_texture.ppm"}},
+        "planet":  {"type": "lambertian", "texture": {"type": "image", "file": "../models/planet.ppm"}},
+        "mirror":  {"type": "metal", "color": [0.9, 0.9, 0.9], "fuzz": 0.0},
+        "checker": {"type": "lambertian",
+                    "texture": {"type": "checker", "scale": 0.5, "even": [0.2, 0.3, 0.1], "odd": [0.9, 0.9, 0.9]}}
+    },
+    "objects": [
+        {"type": "mesh", "file": "../models/spot.obj", "base": [-0.9, 0, 0], "height": 1.4, "rotate": 150, "material": "spot"},
+        {"type": "sphere", "center": [1.4, 0.8, -0.3], "radius": 0.8, "material": "planet"},
+        {"type": "sphere", "center": [0.6, 0.35, 1.3], "radius": 0.35, "material": "mirror"},
+        {"type": "quad", "corner": [-30, 0, 30], "u": [60, 0, 0], "v": [0, 0, -60], "material": "checker", "bvh": false}
+    ]
+}

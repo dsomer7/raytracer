@@ -23,6 +23,14 @@ struct aabb {
     constexpr aabb(const aabb& a, const aabb& b)
         : x(interval(a.x, b.x)), y(interval(a.y, b.y)), z(interval(a.z, b.z)) {}
 
+    // The same box, but no thinner than delta along any axis. A flat object
+    // (a triangle lying in the xz plane, say) would otherwise have a box of zero thickness.
+    constexpr aabb padded(double delta = 0.0001) const {
+        return aabb(x.size() < delta ? x.expand(delta) : x,
+                    y.size() < delta ? y.expand(delta) : y,
+                    z.size() < delta ? z.expand(delta) : z);
+    }
+
     // 0 = x, 1 = y, 2 = z
     constexpr const interval& axis_interval(int axis) const {
         if (axis == 1) return y;

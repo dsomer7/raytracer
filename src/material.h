@@ -4,10 +4,13 @@
 #include "hittable.h"
 #include "random.h"
 #include "ray.h"
+#include "texture.h"
 #include "vec3.h"
 
 #include <cmath>
+#include <memory>
 #include <optional>
+#include <utility>
 
 // What happens when light bounces off a surface
 struct scatter_result {
@@ -21,12 +24,18 @@ class material {
 
         // The bounced ray, or std::nullptr if the ray is absorbed
         virtual std::optional<scatter_result> scatter(const ray& r_in, const hit_record& rec) const = 0;
+
+        // The light the surface gives off by itself. Most materials give off none.
+        virtual color emitted(double /*u*/, double /*v*/, const point3& /*p*/) const {
+            return color(0, 0, 0);
+        }
 };
 
 // A matte surface: scatters light in random directions (Lambert's cosine law)
 class lambertian : public material {
     public:
         explicit lambertian(const color& albedo) : albedo(albedo) {}
+        explicit lambertian(std::shared_ptr<texture> tex) : tex(std::move(tex)) {}
 
         std::optional<scatter_result> scatter(const ray& /*r_in*/,
                                             const hit_record& rec) const override {
@@ -38,11 +47,13 @@ class lambertian : public material {
                 scatter_direction = rec.normal;
             }
 
-            return scatter_result{albedo, ray(rec.p, scatter_direction)};
+            color attenuation = tex ? tex->value(rec.u, rec.v, rec.p) : albedo;
+            return scatter_result{attenuation, ray(rec.p, scatter_direction)};
         }
-    
+
     private:
-        color albedo;
+        color albedo;                  // used when there's no texture
+        std::shared_ptr<texture> tex;  // nullptr for a plain colour
 };
 
 // A shiny surface: reflects like a mirror, optionally blurred by a fuzz
@@ -105,4 +116,24 @@ private:
         r0 = r0 * r0;
         return r0 + (1 - r0) * std::pow(1 - cosine, 5);
     }
+};
+
+// A surface that glows: it gives off light and reflects none.
+class diffuse_light : public material {
+    public:
+        explicit diffuse_light(const color& emit) : emit(emit) {}
+        explicit diffuse_light(std::shared_ptr<texture> tex) : tex(std::move(tex)) {}
+
+        std::optional<scatter_result> scatter(const ray& /*r_in*/,
+                                              const hit_record& /*rec*/) const override {
+            return std::nullopt;
+        }
+
+        color emitted(double u, double v, const point3& p) const override {
+            return tex ? tex->value(u, v, p) : emit;
+        }
+
+    private:
+        color emit;                    // used when there's no texture
+        std::shared_ptr<texture> tex;  // nullptr for a plain colour
 };

@@ -11,6 +11,7 @@
 #include <cmath>
 #include <algorithm>
 #include <memory>
+#include <numbers>
 #include <utility>
 
 class sphere : public hittable {
@@ -47,11 +48,22 @@ class sphere : public hittable {
             rec.p = r.at(root);
             vec3 outward_normal = (rec.p - center) / radius;
             rec.set_face_normal(r, outward_normal);
+            auto [u, v] = sphere_uv(outward_normal);
+            rec.u = u;
+            rec.v = v;
             rec.mat = mat.get();
             return rec;
         }
 
         aabb bounding_box() const override { return bbox; }
+
+        // Texture coordinates for a point on the unit sphere, like longitude and latitude:
+        // u goes once around (from -x, through +z... back to -x), v from the bottom (0) to the top (1).
+        static std::pair<double, double> sphere_uv(const vec3& p) {
+            double theta = std::acos(-p.y);                          // 0 at the bottom, pi at the top
+            double phi = std::atan2(-p.z, p.x) + std::numbers::pi;  // 0 .. 2 pi around the y axis
+            return {phi / (2 * std::numbers::pi), theta / std::numbers::pi};
+        }
 
     private:
         point3 center;

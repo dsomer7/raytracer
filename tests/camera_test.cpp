@@ -1,12 +1,14 @@
 #include "camera.h"
 #include "check.h"
 #include "hittable_list.h"
+#include "image.h"
 #include "material.h"
 #include "sphere.h"
 
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 int main() {
     // Render a tiny image of an empty world into a string instead of a file.
@@ -56,6 +58,55 @@ int main() {
     multi.threads = 4;
     multi.render(scene, many_threads);
     CHECK(one_thread.str() == many_threads.str());
+
+    // Inside a glowing sphere, with a black background: every ray hits the sphere's inside,
+    // which gives off 0.5 and reflects nothing. 0.5 in linear light is sqrt(0.5) = 0.707
+    // after gamma, which is 181 in the file — for every pixel, whatever the random numbers.
+    hittable_list glowing;
+    glowing.add(std::make_shared<sphere>(point3(0, 0, 0), 10.0,
+                                         std::make_shared<diffuse_light>(color(0.5, 0.5, 0.5))));
+    camera inside;
+    inside.image_width = 8;
+    inside.samples_per_pixel = 3;
+    inside.background = color(0, 0, 0);
+    std::ostringstream lit;
+    inside.render(glowing, lit);
+    std::istringstream lit_in(lit.str());
+    lit_in >> format >> width >> height >> max_value;
+    bool all_181 = true;
+    while (lit_in >> r >> g >> b) {
+        all_181 = all_181 && r == 181 && g == 181 && b == 181;
+    }
+    CHECK(all_181);
+
+    // With a background and nothing to hit, the image is the background.
+    camera dark;
+    dark.image_width = 4;
+    dark.background = color(0, 0, 0);
+    std::ostringstream empty_image;
+    dark.render(world, empty_image);
+    CHECK(empty_image.str().find("P3\n4 4\n255\n0 0 0\n") == 0);
+
+    // Progressive rendering: 6 samples in passes of 2 calls back three times.
+    camera progressive;
+    progressive.image_width = 8;
+    progressive.samples_per_pixel = 6;
+    std::vector<int> reported;
+    image result = progressive.render(
+        scene, [&](const image&, int samples) { reported.push_back(samples); return true; }, 2);
+    CHECK(reported == std::vector<int>({2, 4, 6}));
+    CHECK(result.width == 8 && result.height == 8);
+
+    // Returning false stops after that pass.
+    int calls = 0;
+    progressive.render(scene, [&](const image&, int) { ++calls; return false; }, 2);
+    CHECK(calls == 1);
+
+    // Without a callback it's one pass: the same image as the PPM-writing render.
+    std::ostringstream as_ppm, from_image;
+    progressive.render(scene, as_ppm);
+    write_ppm(from_image, progressive.render(scene));
+    CHECK(as_ppm.str() == from_image.str());
 
     return report("camera_test");
 }
