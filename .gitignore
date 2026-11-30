@@ -5,5 +5,6 @@ build/
 lessons/
 build-prof/
 perf.data*
-BENCHMARKS.md
 models/
+build-*/
+!tests/reference/*.ppm

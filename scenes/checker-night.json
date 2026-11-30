@@ -1,0 +1,28 @@
+{
+    "camera": {
+        "aspect_ratio": 1.7777777777777777,
+        "width": 600,
+        "samples_per_pixel": 200,
+        "max_depth": 50,
+        "background": [0.02, 0.02, 0.05],
+        "vfov": 30,
+        "lookfrom": [0, 2, 8],
+        "lookat": [0, 0.7, 0],
+        "vup": [0, 1, 0]
+    },
+    "materials": {
+        "checker": {"type": "lambertian",
+                    "texture": {"type": "checker", "scale": 0.5, "even": [0.2, 0.3, 0.1], "odd": [0.9, 0.9, 0.9]}},
+        "lamp":    {"type": "light", "color": [6, 5, 3.5]},
+        "mirror":  {"type": "metal", "color": [0.9, 0.9, 0.9], "fuzz": 0.0},
+        "glass":   {"type": "dielectric", "refraction_index": 1.5},
+        "red":     {"type": "lambertian", "color": [0.7, 0.1, 0.1]}
+    },
+    "objects": [
+        {"type": "sphere", "center": [0, 2.2, -1], "radius": 0.5, "material": "lamp"},
+        {"type": "sphere", "center": [-1.4, 0.6, 0], "radius": 0.6, "material": "mirror"},
+        {"type": "sphere", "center": [0, 0.6, 0.6], "radius": 0.6, "material": "glass"},
+        {"type": "box", "min": [0.9, 0, -0.6], "max": [2.1, 1.2, 0.6], "rotate": 25, "material": "red"},
+        {"type": "quad", "corner": [-30, 0, 30], "u": [60, 0, 0], "v": [0, 0, -60], "material": "checker", "bvh": false}
+    ]
+}

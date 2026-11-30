@@ -193,7 +193,9 @@ class camera {
 
         // A random point in the square from (-0.5, -0.5) to (0.5, 0.5)
         static vec3 sample_square() {
-            return vec3(random_double() - 0.5, random_double() - 0.5, 0);
+            double x = random_double() - 0.5;  // one random number per statement (lesson 22)
+            double y = random_double() - 0.5;
+            return vec3(x, y, 0);
         }
 
 

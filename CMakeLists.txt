@@ -10,6 +10,14 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# cmake -B build-asan -DCMAKE_BUILD_TYPE=Debug -DRT_SANITIZE=ON: catch memory errors and
+# undefined behaviour at runtime (slower; for testing).
+option(RT_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if (RT_SANITIZE)
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
 find_package(Threads REQUIRED)
 
 # The PNG writer: our wrapper around the stb_image_write library, compiled once.
@@ -63,3 +71,5 @@ add_unit_test(json_test)
 add_unit_test(scene_file_test)
 add_unit_test(cli_test)
 add_unit_test(image_test)
+add_unit_test(reference_test)
+target_compile_definitions(reference_test PRIVATE RT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
