@@ -1,0 +1,33 @@
+{
+    "camera": {
+        "aspect_ratio": 1.0,
+        "width": 600,
+        "samples_per_pixel": 1000,
+        "max_depth": 50,
+        "background": [0, 0, 0],
+        "vfov": 40,
+        "lookfrom": [278, 278, -800],
+        "lookat": [278, 278, 0],
+        "vup": [0, 1, 0]
+    },
+    "materials": {
+        "red":   {"type": "lambertian", "color": [0.65, 0.05, 0.05]},
+        "white": {"type": "lambertian", "color": [0.73, 0.73, 0.73]},
+        "green": {"type": "lambertian", "color": [0.12, 0.45, 0.15]},
+        "lamp":  {"type": "light", "color": [15, 15, 15]},
+        "gold":  {"type": "metal", "color": [0.9, 0.7, 0.3], "fuzz": 0.05},
+        "glass": {"type": "dielectric", "refraction_index": 1.5},
+        "checker": {"type": "lambertian",
+                    "texture": {"type": "checker", "scale": 55.5, "even": [0.73, 0.73, 0.73], "odd": [0.25, 0.25, 0.3]}}
+    },
+    "objects": [
+        {"type": "quad", "corner": [555, 0, 0], "u": [0, 555, 0], "v": [0, 0, 555], "material": "green"},
+        {"type": "quad", "corner": [0, 0, 0], "u": [0, 555, 0], "v": [0, 0, 555], "material": "red"},
+        {"type": "quad", "corner": [0, 0, 0], "u": [555, 0, 0], "v": [0, 0, 555], "material": "checker"},
+        {"type": "quad", "corner": [555, 555, 555], "u": [-555, 0, 0], "v": [0, 0, -555], "material": "white"},
+        {"type": "quad", "corner": [0, 0, 555], "u": [555, 0, 0], "v": [0, 555, 0], "material": "white"},
+        {"type": "quad", "corner": [343, 554, 332], "u": [-130, 0, 0], "v": [0, 0, -105], "material": "lamp"},
+        {"type": "mesh", "file": "../models/xyzrgb_dragon.obj", "base": [250, 0, 330], "height": 290, "rotate": -30, "material": "gold"},
+        {"type": "sphere", "center": [420, 80, 140], "radius": 80, "material": "glass"}
+    ]
+}
