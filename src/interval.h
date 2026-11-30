@@ -12,6 +12,10 @@ struct interval {
     constexpr interval() = default;
     constexpr interval(double min, double max) : min(min), max(max) {}
 
+    // The smallest interval that contains both a and b
+    constexpr interval(const interval& a, const interval& b)
+        : min(a.min <= b.min ? a.min : b.min), max(a.max >= b.max ? a.max : b.max) {}
+
     constexpr double size() const { return max - min; }
 
     // min <= x <= max: the end points count

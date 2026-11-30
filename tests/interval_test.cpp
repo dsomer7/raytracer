@@ -27,6 +27,13 @@ int main() {
     CHECK(near(i.clamp(-5), 1));
     CHECK(near(i.clamp(10), 3));
 
+    // Enclosing two intervals: the result spans both, even with a gap between them.
+    interval both(interval(1, 2), interval(5, 7));
+    CHECK(near(both.min, 1) && near(both.max, 7));
+    // Enclosing with the empty interval changes nothing.
+    interval same(interval::empty, i);
+    CHECK(near(same.min, 1) && near(same.max, 3));   
+
     static_assert(interval(0, 1).surrounds(0.5));
 
     return report("interval_test");

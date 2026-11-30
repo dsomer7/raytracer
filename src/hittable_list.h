@@ -1,5 +1,6 @@
 #pragma once
 
+#include "aabb.h"
 #include "hittable.h"
 #include "interval.h"
 #include "ray.h"
@@ -27,5 +28,14 @@ class hittable_list : public hittable {
             }
 
             return closest;
+        }
+
+        // The box around all objects, computed when asked
+        aabb bounding_box() const override {
+            aabb box;
+            for (const auto& object : objects) {
+                box = aabb(box, object->bounding_box());
+            }
+            return box;
         }
 };

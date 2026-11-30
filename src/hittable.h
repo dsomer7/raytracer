@@ -1,5 +1,6 @@
 #pragma once
 
+#include "aabb.h"
 #include "interval.h"
 #include "ray.h"
 #include "vec3.h"
@@ -30,4 +31,7 @@ class hittable {
 
         // The closest hit with ray_tmin < t < ray_tmax, or std::nullopt if there is none
         virtual std::optional<hit_record> hit(const ray& r, interval ray_t) const = 0;
+
+        // A box that contains the whole object
+        virtual aabb bounding_box() const = 0;
 };

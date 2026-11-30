@@ -1,5 +1,6 @@
 #pragma once
 
+#include "aabb.h"
 #include "hittable.h"
 #include "interval.h"
 #include "material.h"
@@ -14,7 +15,11 @@
 
 class sphere : public hittable {
     public: 
-        sphere(const point3& center, double radius, std::shared_ptr<material> mat) : center(center), radius(std::max(0.0, radius)), mat(std::move(mat)) {}
+        sphere(const point3& center, double radius, std::shared_ptr<material> mat)
+            : center(center), radius(std::max(0.0, radius)), mat(std::move(mat)) {
+            vec3 rvec(this->radius, this->radius, this->radius);
+            bbox = aabb(this->center - rvec, this->center + rvec);
+        }
 
         std::optional<hit_record> hit(const ray& r, interval ray_t) const override {
             vec3 oc = center - r.origin();
@@ -45,10 +50,13 @@ class sphere : public hittable {
             rec.mat = mat.get();
             return rec;
         }
-    
+
+        aabb bounding_box() const override { return bbox; }
+
     private:
         point3 center;
         double radius;
         std::shared_ptr<material> mat;
+        aabb bbox;
 };
 

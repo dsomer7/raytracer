@@ -1,3 +1,4 @@
+#include "bvh.h"
 #include "camera.h"
 #include "color.h"
 #include "hittable_list.h"
@@ -52,7 +53,8 @@ void render_final_scene(int image_width, int samples_per_pixel, int threads, std
     hittable_list world;
 
     auto ground_material = std::make_shared<lambertian>(color(0.5, 0.5, 0.5));
-    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000, ground_material));
+    // The ground is kept out of the BVH: its huge box would cover the whole tree.
+    auto ground = std::make_shared<sphere>(point3(0, -1000, 0), 1000, ground_material);
 
     for (int a = -11; a < 11; ++a) {
         for (int b = -11; b < 11; ++b) {
@@ -89,7 +91,7 @@ void render_final_scene(int image_width, int samples_per_pixel, int threads, std
     world.add(std::make_shared<sphere>(point3(4, 1, 0), 1.0,
                                        std::make_shared<metal>(color(0.7, 0.6, 0.5), 0.0)));
 
-    std::clog << "Scene: " << world.objects.size() << " spheres\n";
+    std::clog << "Scene: " << world.objects.size() + 1 << " spheres\n";  // + 1: the ground
 
     camera cam;
     cam.aspect_ratio = 16.0 / 9.0;
@@ -106,7 +108,11 @@ void render_final_scene(int image_width, int samples_per_pixel, int threads, std
     cam.defocus_angle = 0.6;
     cam.focus_dist = 10.0;
 
-    cam.render(world, out);
+    // The spheres go into a BVH; the scene is the ground plus that tree.
+    hittable_list scene;
+    scene.add(ground);
+    scene.add(std::make_shared<bvh_node>(world));
+    cam.render(scene, out);
 }
 
 // Renders the final-scene preview several times and reports the fastest and the median time
@@ -154,7 +160,7 @@ int main(int argc, char* argv[]) {
     } else if (scene == "final") {
         render_final_scene(1200, 100, threads, std::cout);
     } else if (scene == "bench") {
-        run_benchmark(5, threads);
+        run_benchmark(threads, 5);
         return 0;
     } else {
         std::cerr << "Unknown scene: " << scene << '\n'
